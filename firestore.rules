@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can read their own profile (credits balance).
+    // Writes happen ONLY server-side (Cloud Functions / Admin SDK):
+    // a client must never be able to mint credits.
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+
+      match /designs/{designId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        // Designs are written by the generation function only.
+        allow write: if false;
+      }
+    }
+
+    // User-submitted content reports (Play genAI policy).
+    match /reports/{reportId} {
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid;
+      allow read, update, delete: if false;
+    }
+  }
+}
